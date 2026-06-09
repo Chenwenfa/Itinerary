@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>日程清单 · Itinerary</title>
+<style>
+  /* ===== 基础变量 ===== */
+  :root {
+    --bg: #eef3f9;
+    --card: #ffffff;
+    --primary: #4a90d9;
+    --primary-light: #74b9ff;
+    --primary-dark: #2d6cb4;
+    --accent: #48dbfb;
+    --text: #2d3436;
+    --text-secondary: #636e72;
+    --border: #dae4ef;
+    --danger: #ff6b6b;
+    --danger-hover: #ee5a5a;
+    --success: #00b894;
+    --lunar: #e17055;
+    --shadow-sm: 0 2px 8px rgba(74,144,217,0.08);
+    --shadow-md: 0 4px 20px rgba(74,144,217,0.12);
+    --shadow-lg: 0 8px 40px rgba(74,144,217,0.16);
+    --radius: 16px;
+    --radius-sm: 10px;
+    --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ===== 背景装饰 ===== */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -120px;
+    right: -120px;
+    width: 400px;
+    height: 400px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--primary-light), var(--accent));
+    opacity: 0.08;
+    z-index: 0;
+    animation: floatBlob 20s ease-in-out infinite;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -80px;
+    left: -80px;
+    width: 300px;
+    height: 300px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--success), var(--primary));
+    opacity: 0.06;
+    z-index: 0;
+    animation: floatBlob 25s ease-in-out infinite reverse;
+  }
+
+  @keyframes floatBlob {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    33% { transform: translate(30px, -20px) scale(1.05); }
+    66% { transform: translate(-20px, 15px) scale(0.95); }
+  }
+
+  /* ===== 容器 ===== */
+  .app-container {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 40px 20px 60px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ===== 头部 ===== */
+  .header {
+    text-align: center;
+    margin-bottom: 36px;
+  }
+
+  .header h1 {
+    font-size: 32px;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--primary), var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+  }
+
+  .header .date-info {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    font-size: 14px;
+    color: var(--text-secondary);
+  }
+
+  .header .date-info .lunar-tag {
+    background: linear-gradient(135deg, var(--lunar), #74b9ff);
+    color: #fff;
+    padding: 2px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .header .divider-dot {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--border);
+  }
+
+  /* ===== 新增任务区域 ===== */
+  .add-section {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 28px;
+    border: 1px solid var(--border);
+    transition: var(--transition);
+  }
+
+  .add-section:focus-within {
+    box-shadow: var(--shadow-md);
+    border-color: var(--primary-light);
+  }
+
+  .add-section .section-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .add-section .section-title .icon {
+    font-size: 18px;
+  }
+
+  .form-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .form-row:last-child {
+    margin-bottom: 0;
+  }
+
+  .form-group {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .form-group label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .form-group input,
+  .form-group textarea {
+    padding: 10px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-family: inherit;
+    color: var(--text);
+    background: #fafbfc;
+    transition: var(--transition);
+    outline: none;
+  }
+
+  .form-group input:focus,
+  .form-group textarea:focus {
+    border-color: var(--primary);
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(74,144,217,0.1);
+  }
+
+  .form-group textarea {
+    resize: none;
+    min-height: 60px;
+  }
+
+  .btn-add {
+    width: 100%;
+    padding: 12px;
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: var(--transition);
+    letter-spacing: 1px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-add::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+    transition: left 0.5s;
+  }
+
+  .btn-add:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 15px rgba(74,144,217,0.35);
+  }
+
+  .btn-add:hover::before {
+    left: 100%;
+  }
+
+  .btn-add:active {
+    transform: translateY(0);
+  }
+
+  /* ===== 任务列表 ===== */
+  .task-list-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .task-list-header h2 {
+    font-size: 18px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .task-count {
+    font-size: 12px;
+    background: var(--primary);
+    color: #fff;
+    padding: 2px 10px;
+    border-radius: 20px;
+    font-weight: 600;
+  }
+
+  .toolbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn-toolbar {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: 20px;
+    background: var(--card);
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+    font-family: inherit;
+  }
+
+  .btn-toolbar:hover {
+    border-color: var(--primary-light);
+    color: var(--primary);
+    background: rgba(74,144,217,0.04);
+  }
+
+  .btn-toolbar:active {
+    transform: scale(0.97);
+  }
+
+  .btn-toolbar.btn-import:hover {
+    border-color: var(--success);
+    color: var(--success);
+    background: rgba(0,184,148,0.04);
+  }
+
+  .task-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* ===== 任务卡片 ===== */
+  .task-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--border);
+    transition: var(--transition);
+    position: relative;
+    overflow: hidden;
+    animation: slideIn 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  @keyframes slideIn {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .task-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 4px;
+    height: 100%;
+    background: linear-gradient(180deg, var(--primary), var(--accent));
+    border-radius: 4px 0 0 4px;
+  }
+
+  .task-card:hover {
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
+  }
+
+  .task-card.completed {
+    opacity: 0.6;
+  }
+
+  .task-card.completed .task-content {
+    text-decoration: line-through;
+    color: var(--text-secondary);
+  }
+
+  .task-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .task-card-left {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .task-date-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .tag-solar {
+    background: rgba(74,144,217,0.1);
+    color: var(--primary);
+  }
+
+  .tag-lunar {
+    background: rgba(225,112,85,0.1);
+    color: var(--lunar);
+  }
+
+  .tag-weekday {
+    background: rgba(0,184,148,0.1);
+    color: var(--success);
+  }
+
+  .tag-time {
+    background: rgba(72,219,251,0.12);
+    color: #0984e3;
+  }
+
+  .task-content {
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.6;
+    word-break: break-word;
+    color: var(--text);
+  }
+
+  /* ===== 操作按钮 ===== */
+  .task-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .btn-icon {
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    transition: var(--transition);
+    background: transparent;
+    color: var(--text-secondary);
+  }
+
+  .btn-icon.btn-check:hover {
+    background: rgba(0,184,148,0.1);
+    color: var(--success);
+  }
+
+  .btn-icon.btn-delete:hover {
+    background: rgba(255,107,107,0.1);
+    color: var(--danger);
+  }
+
+  .btn-icon.btn-edit:hover {
+    background: rgba(74,144,217,0.1);
+    color: var(--primary);
+  }
+
+  .btn-icon.btn-delete.confirming {
+    background: var(--danger);
+    color: #fff;
+    animation: pulse 0.8s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+  }
+
+  /* ===== 编辑模式 ===== */
+  .task-card.editing {
+    border-color: var(--primary-light);
+    box-shadow: var(--shadow-md);
+  }
+
+  .task-card.editing::before {
+    background: linear-gradient(180deg, var(--accent), var(--primary));
+  }
+
+  .edit-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .edit-form .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .edit-form .form-group label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .edit-form input,
+  .edit-form textarea {
+    padding: 8px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-family: inherit;
+    color: var(--text);
+    background: #fafbfc;
+    transition: var(--transition);
+    outline: none;
+  }
+
+  .edit-form input:focus,
+  .edit-form textarea:focus {
+    border-color: var(--primary);
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(74,144,217,0.1);
+  }
+
+  .edit-form textarea {
+    resize: none;
+    min-height: 48px;
+  }
+
+  .edit-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+  }
+
+  .btn-save,
+  .btn-cancel {
+    padding: 6px 18px;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+    font-family: inherit;
+  }
+
+  .btn-save {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: #fff;
+  }
+
+  .btn-save:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(74,144,217,0.35);
+  }
+
+  .btn-cancel {
+    background: var(--bg);
+    color: var(--text-secondary);
+    border: 1.5px solid var(--border);
+  }
+
+  .btn-cancel:hover {
+    border-color: var(--text-secondary);
+    color: var(--text);
+  }
+
+  /* ===== 空状态 ===== */
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-secondary);
+  }
+
+  .empty-state .empty-icon {
+    font-size: 56px;
+    margin-bottom: 16px;
+    opacity: 0.4;
+  }
+
+  .empty-state p {
+    font-size: 15px;
+    font-weight: 500;
+  }
+
+  .empty-state .empty-hint {
+    font-size: 13px;
+    margin-top: 6px;
+    opacity: 0.7;
+  }
+
+  /* ===== Toast ===== */
+  .toast-container {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .toast {
+    background: var(--card);
+    color: var(--text);
+    padding: 12px 20px;
+    border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-lg);
+    font-size: 14px;
+    font-weight: 500;
+    border-left: 4px solid var(--primary);
+    animation: toastIn 0.3s ease, toastOut 0.3s ease 2.2s forwards;
+  }
+
+  .toast.success { border-left-color: var(--success); }
+  .toast.error { border-left-color: var(--danger); }
+
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateX(40px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  @keyframes toastOut {
+    from { opacity: 1; transform: translateX(0); }
+    to { opacity: 0; transform: translateX(40px); }
+  }
+
+  /* ===== 响应式 ===== */
+  @media (max-width: 520px) {
+    .app-container { padding: 24px 14px 40px; }
+    .header h1 { font-size: 26px; }
+    .form-row { flex-direction: column; gap: 10px; }
+    .add-section { padding: 18px; }
+    .task-card { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <!-- 头部 -->
+  <header class="header">
+    <h1>日程清单</h1>
+    <div class="date-info">
+      <span id="todaySolar"></span>
+      <span class="divider-dot"></span>
+      <span class="lunar-tag" id="todayLunar"></span>
+    </div>
+  </header>
+
+  <!-- 新增任务 -->
+  <section class="add-section">
+    <div class="section-title">
+      <span class="icon">✏️</span> 新增日程
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>日期时间</label>
+        <input type="datetime-local" id="taskDate">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>内容</label>
+        <textarea id="taskContent" placeholder="输入日程内容…" rows="2"></textarea>
+      </div>
+    </div>
+    <div class="form-row">
+      <button class="btn-add" onclick="addTask()">＋ 添加日程</button>
+    </div>
+  </section>
+
+  <!-- 任务列表 -->
+  <section>
+    <div class="task-list-header">
+      <h2>📋 日程列表</h2>
+      <div class="toolbar-actions">
+        <button class="btn-toolbar" onclick="exportJSON()" title="导出为JSON文件">💾 导出</button>
+        <button class="btn-toolbar btn-import" onclick="triggerImport()" title="导入JSON文件">📂 导入</button>
+        <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)">
+        <span class="task-count" id="taskCount">0</span>
+      </div>
+    </div>
+    <div class="task-list" id="taskList"></div>
+  </section>
+</div>
+
+<!-- Toast容器 -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ============================================================
+// 农历工具库（基于经典算法，覆盖 1900-2100 年）
+// ============================================================
+const Lunar = (() => {
+  // 农历数据 1900-2100，每个元素编码了该年大小月、闰月等信息
+  const lunarInfo = [
+    0x04bd8,0x04ae0,0x0a570,0x054d5,0x0d260,0x0d950,0x16554,0x056a0,0x09ad0,0x055d2,
+    0x04ae0,0x0a5b6,0x0a4d0,0x0d250,0x1d255,0x0b540,0x0d6a0,0x0ada2,0x095b0,0x14977,
+    0x04970,0x0a4b0,0x0b4b5,0x06a50,0x06d40,0x1ab54,0x02b60,0x09570,0x052f2,0x04970,
+    0x06566,0x0d4a0,0x0ea50,0x06e95,0x05ad0,0x02b60,0x186e3,0x092e0,0x1c8d7,0x0c950,
+    0x0d4a0,0x1d8a6,0x0b550,0x056a0,0x1a5b4,0x025d0,0x092d0,0x0d2b2,0x0a950,0x0b557,
+    0x06ca0,0x0b550,0x15355,0x04da0,0x0a5b0,0x14573,0x052b0,0x0a9a8,0x0e950,0x06aa0,
+    0x0aea6,0x0ab50,0x04b60,0x0aae4,0x0a570,0x05260,0x0f263,0x0d950,0x05b57,0x056a0,
+    0x096d0,0x04dd5,0x04ad0,0x0a4d0,0x0d4d4,0x0d250,0x0d558,0x0b540,0x0b6a0,0x195a6,
+    0x095b0,0x049b0,0x0a974,0x0a4b0,0x0b27a,0x06a50,0x06d40,0x0af46,0x0ab60,0x09570,
+    0x04af5,0x04970,0x064b0,0x074a3,0x0ea50,0x06b58,0x05ac0,0x0ab60,0x096d5,0x092e0,
+    0x0c960,0x0d954,0x0d4a0,0x0da50,0x07552,0x056a0,0x0abb7,0x025d0,0x092d0,0x0cab5,
+    0x0a950,0x0b4a0,0x0baa4,0x0ad50,0x055d9,0x04ba0,0x0a5b0,0x15176,0x052b0,0x0a930,
+    0x07954,0x06aa0,0x0ad50,0x05b52,0x04b60,0x0a6e6,0x0a4e0,0x0d260,0x0ea65,0x0d530,
+    0x05aa0,0x076a3,0x096d0,0x04afb,0x04ad0,0x0a4d0,0x1d0b6,0x0d250,0x0d520,0x0dd45,
+    0x0b5a0,0x056d0,0x055b2,0x049b0,0x0a577,0x0a4b0,0x0aa50,0x1b255,0x06d20,0x0ada0,
+    0x14b63,0x09370,0x049f8,0x04970,0x064b0,0x168a6,0x0ea50,0x06b20,0x1a6c4,0x0aae0,
+    0x092e0,0x0d2e3,0x0c960,0x0d557,0x0d4a0,0x0da50,0x05d55,0x056a0,0x0a6d0,0x055d4,
+    0x052d0,0x0a9b8,0x0a950,0x0b4a0,0x0b6a6,0x0ad50,0x055a0,0x0aba4,0x0a5b0,0x052b0,
+    0x0b273,0x06930,0x07337,0x06aa0,0x0ad50,0x14b55,0x04b60,0x0a570,0x054e4,0x0d160,
+    0x0e968,0x0d520,0x0daa0,0x16aa6,0x056d0,0x04ae0,0x0a9d4,0x0a4d0,0x0d150,0x0f252,
+    0x0d520
+  ];
+
+  const Gan  = '甲乙丙丁戊己庚辛壬癸';
+  const Zhi  = '子丑寅卯辰巳午未申酉戌亥';
+  const Animals = '鼠牛虎兔龙蛇马羊猴鸡狗猪';
+  const MonthCn = '正二三四五六七八九十冬腊';
+  const DayCn   = '初一初二初三初四初五初六初七初八初九初十十一十二十三十四十五十六十七十八十九二十廿一廿二廿三廿四廿五廿六廿七廿八廿九三十';
+
+  // 返回农历 y 年的总天数
+  function lYearDays(y) {
+    let sum = 348;
+    for (let i = 0x8000; i > 0x8; i >>= 1) sum += (lunarInfo[y - 1900] & i) ? 1 : 0;
+    return sum + leapDays(y);
+  }
+
+  // 返回农历 y 年闰月的天数，0 表示无闰月
+  function leapDays(y) {
+    if (leapMonth(y)) return (lunarInfo[y - 1900] & 0x10000) ? 30 : 29;
+    return 0;
+  }
+
+  // 返回农历 y 年闰哪个月，0 表示无闰月
+  function leapMonth(y) { return lunarInfo[y - 1900] & 0xf; }
+
+  // 返回农历 y 年 m 月的天数
+  function monthDays(y, m) { return (lunarInfo[y - 1900] & (0x10000 >> m)) ? 30 : 29; }
+
+  // 公历转农历
+  function solar2lunar(y, m, d) {
+    if (y < 1900 || y > 2100) return null;
+    const baseDate = new Date(1900, 0, 31);
+    const objDate  = new Date(y, m - 1, d);
+    let offset = Math.floor((objDate - baseDate) / 86400000);
+    let temp = 0, lunarY, lunarM, lunarD, isLeap = false;
+
+    for (lunarY = 1900; lunarY < 2101 && offset > 0; lunarY++) {
+      temp = lYearDays(lunarY);
+      offset -= temp;
+    }
+    if (offset < 0) { offset += temp; lunarY--; }
+
+    const leap = leapMonth(lunarY);
+    for (lunarM = 1; lunarM < 13 && offset > 0; lunarM++) {
+      if (leap > 0 && lunarM === (leap + 1) && !isLeap) {
+        --lunarM; isLeap = true; temp = leapDays(lunarY);
+      } else {
+        temp = monthDays(lunarY, lunarM);
+      }
+      if (isLeap && lunarM === (leap + 1)) isLeap = false;
+      offset -= temp;
+    }
+    if (offset === 0 && leap > 0 && lunarM === leap + 1) {
+      if (isLeap) { isLeap = false; } else { isLeap = true; --lunarM; }
+    }
+    if (offset < 0) { offset += temp; --lunarM; }
+    lunarD = offset + 1;
+
+    return {
+      lYear: lunarY,
+      lMonth: lunarM,
+      lDay: lunarD,
+      isLeap,
+      ganZhiYear: Gan[(lunarY - 4) % 10] + Zhi[(lunarY - 4) % 12],
+      animal: Animals[(lunarY - 4) % 12],
+      lMonthCn: (isLeap ? '闰' : '') + MonthCn[lunarM - 1] + '月',
+      lDayCn: DayCn.substr((lunarD - 1) * 2, 2),
+    };
+  }
+
+  return { solar2lunar };
+})();
+
+// ============================================================
+// 业务逻辑
+// ============================================================
+const STORAGE_KEY = 'itinerary_tasks';
+
+// 读取任务
+function loadTasks() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+  } catch { return []; }
+}
+
+// 保存任务
+function saveTasks(tasks) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+}
+
+// 格式化国历
+function formatSolar(dateStr) {
+  const d = new Date(dateStr);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}年${m}月${day}日`;
+}
+
+// 仅格式化日期部分（用于农历等）
+function formatDateOnly(dateStr) {
+  const d = new Date(dateStr);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+// 获取星期
+function getWeekday(dateStr) {
+  const names = ['周日','周一','周二','周三','周四','周五','周六'];
+  return names[new Date(dateStr).getDay()];
+}
+
+// 格式化农历
+function formatLunar(dateStr) {
+  const d = new Date(dateStr);
+  const info = Lunar.solar2lunar(d.getFullYear(), d.getMonth() + 1, d.getDate());
+  if (!info) return '农历—';
+  return `农历${info.lMonthCn}${info.lDayCn}`;
+}
+
+// 获取农历完整信息
+function getLunarInfo(dateStr) {
+  const d = new Date(dateStr);
+  return Lunar.solar2lunar(d.getFullYear(), d.getMonth() + 1, d.getDate());
+}
+
+// 格式化时间（时:分）
+function formatTime(dateStr) {
+  const d = new Date(dateStr);
+  const h = String(d.getHours()).padStart(2, '0');
+  const min = String(d.getMinutes()).padStart(2, '0');
+  return `${h}:${min}`;
+}
+
+// 显示 Toast
+function showToast(msg, type = '') {
+  const container = document.getElementById('toastContainer');
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.textContent = msg;
+  container.appendChild(el);
+  setTimeout(() => el.remove(), 2600);
+}
+
+// 渲染任务列表
+function renderTasks() {
+  const tasks = loadTasks();
+  const listEl = document.getElementById('taskList');
+  const countEl = document.getElementById('taskCount');
+  countEl.textContent = tasks.length;
+
+  if (tasks.length === 0) {
+    listEl.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">🎋</div>
+        <p>暂无日程</p>
+        <div class="empty-hint">点击上方「添加日程」开始规划吧</div>
+      </div>`;
+    return;
+  }
+
+  // 按日期排序（近 → 远）
+  tasks.sort((a, b) => a.date.localeCompare(b.date));
+
+  listEl.innerHTML = tasks.map(t => {
+    const lunar = getLunarInfo(t.date);
+    const lunarStr = lunar ? `农历${lunar.lMonthCn}${lunar.lDayCn}` : '';
+    const ganZhi = lunar ? lunar.ganZhiYear + '年' : '';
+    const completedClass = t.completed ? 'completed' : '';
+    const checkIcon = t.completed ? '✅' : '⬜';
+
+    const editingId = getEditingId();
+    const isEditing = editingId === t.id;
+
+    if (isEditing) {
+      return `
+      <div class="task-card editing" data-id="${t.id}">
+        <div class="edit-form">
+          <div class="form-group">
+            <label>日期时间</label>
+            <input type="datetime-local" id="editDate-${t.id}" value="${t.date}">
+          </div>
+          <div class="form-group">
+            <label>内容</label>
+            <textarea id="editContent-${t.id}" rows="2">${escapeHtml(t.content)}</textarea>
+          </div>
+          <div class="edit-actions">
+            <button class="btn-cancel" onclick="cancelEdit()">取消</button>
+            <button class="btn-save" onclick="saveEdit('${t.id}')">保存</button>
+          </div>
+        </div>
+      </div>`;
+    }
+
+    return `
+      <div class="task-card ${completedClass}" data-id="${t.id}">
+        <div class="task-card-top">
+          <div class="task-card-left">
+            <div class="task-date-row">
+              <span class="tag tag-solar">📅 ${formatSolar(t.date)}</span>
+              <span class="tag tag-time">🕐 ${formatTime(t.date)}</span>
+              <span class="tag tag-weekday">${getWeekday(t.date)}</span>
+              <span class="tag tag-lunar">🌙 ${lunarStr}</span>
+              ${ganZhi ? `<span class="tag tag-lunar" style="background:rgba(74,144,217,0.06);color:var(--primary)">${ganZhi}</span>` : ''}
+            </div>
+            <div class="task-content">${escapeHtml(t.content)}</div>
+          </div>
+          <div class="task-actions">
+            <button class="btn-icon btn-check" title="完成" onclick="toggleTask('${t.id}')">${checkIcon}</button>
+            <button class="btn-icon btn-edit" title="编辑" onclick="startEdit('${t.id}')">✏️</button>
+            <button class="btn-icon btn-delete" title="删除" onclick="confirmDelete(this,'${t.id}')">🗑️</button>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// HTML 转义
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// 添加任务
+function addTask() {
+  const dateInput = document.getElementById('taskDate');
+  const contentInput = document.getElementById('taskContent');
+  const date = dateInput.value;
+  const content = contentInput.value.trim();
+
+  if (!date) { showToast('请选择日期', 'error'); dateInput.focus(); return; }
+  if (!content) { showToast('请输入日程内容', 'error'); contentInput.focus(); return; }
+
+  const tasks = loadTasks();
+  tasks.push({
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    date,
+    content,
+    completed: false,
+    createdAt: Date.now(),
+  });
+  saveTasks(tasks);
+  renderTasks();
+  showToast('日程已添加', 'success');
+
+  // 清空表单
+  dateInput.value = '';
+  contentInput.value = '';
+}
+
+// 切换完成状态
+function toggleTask(id) {
+  const tasks = loadTasks();
+  const task = tasks.find(t => t.id === id);
+  if (task) {
+    task.completed = !task.completed;
+    saveTasks(tasks);
+    renderTasks();
+    showToast(task.completed ? '已标记完成' : '已取消完成', 'success');
+  }
+}
+
+// ============================================================
+// 导出 / 导入
+// ============================================================
+
+// 格式化日期为 yyyy-MM-dd HH:mm
+function formatExportDate(dateStr) {
+  const d = new Date(dateStr);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  const h = String(d.getHours()).padStart(2, '0');
+  const min = String(d.getMinutes()).padStart(2, '0');
+  return `${y}-${m}-${day} ${h}:${min}`;
+}
+
+// 导出为 JSON 文件
+function exportJSON() {
+  const tasks = loadTasks();
+  if (tasks.length === 0) {
+    showToast('暂无数据可导出', 'error');
+    return;
+  }
+  const exportData = tasks.map(t => ({
+    date: formatExportDate(t.date),
+    content: t.content,
+    completed: t.completed ? '完成' : '待办',
+  }));
+  const data = JSON.stringify(exportData, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const now = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  a.download = `日程清单_${now.getFullYear()}${pad(now.getMonth()+1)}${pad(now.getDate())}.json`;
+  a.href = url;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast(`已导出 ${tasks.length} 条日程`, 'success');
+}
+
+// 触发导入文件选择
+function triggerImport() {
+  document.getElementById('importFile').click();
+}
+
+// 导入 JSON 文件
+function importJSON(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const imported = JSON.parse(e.target.result);
+      if (!Array.isArray(imported)) {
+        showToast('文件格式不正确', 'error');
+        return;
+      }
+      // 验证每条数据的基本结构
+      const valid = imported.every(t => t.id && t.date && t.content !== undefined);
+      if (!valid) {
+        showToast('文件数据格式不正确', 'error');
+        return;
+      }
+      const existing = loadTasks();
+      const existingIds = new Set(existing.map(t => t.id));
+      // 合并：跳过已有 id 的任务
+      let addedCount = 0;
+      imported.forEach(t => {
+        if (!existingIds.has(t.id)) {
+          existing.push(t);
+          addedCount++;
+        }
+      });
+      saveTasks(existing);
+      renderTasks();
+      showToast(`导入成功，新增 ${addedCount} 条日程`, 'success');
+    } catch {
+      showToast('文件解析失败，请检查格式', 'error');
+    }
+  };
+  reader.readAsText(file);
+  // 重置 input，允许重复选择同一文件
+  event.target.value = '';
+}
+
+// ============================================================
+// 编辑功能
+// ============================================================
+let _editingId = null;
+
+function getEditingId() { return _editingId; }
+
+function startEdit(id) {
+  _editingId = id;
+  renderTasks();
+}
+
+function cancelEdit() {
+  _editingId = null;
+  renderTasks();
+}
+
+function saveEdit(id) {
+  const dateInput = document.getElementById(`editDate-${id}`);
+  const contentInput = document.getElementById(`editContent-${id}`);
+  const newDate = dateInput ? dateInput.value : '';
+  const newContent = contentInput ? contentInput.value.trim() : '';
+
+  if (!newDate) { showToast('请选择日期时间', 'error'); return; }
+  if (!newContent) { showToast('请输入日程内容', 'error'); return; }
+
+  const tasks = loadTasks();
+  const task = tasks.find(t => t.id === id);
+  if (task) {
+    task.date = newDate;
+    task.content = newContent;
+    saveTasks(tasks);
+    _editingId = null;
+    renderTasks();
+    showToast('日程已更新', 'success');
+  }
+}
+
+// 删除确认（二次点击确认）
+let deleteTimers = {};
+function confirmDelete(btn, id) {
+  if (btn.classList.contains('confirming')) {
+    // 二次点击 → 真正删除
+    clearTimeout(deleteTimers[id]);
+    delete deleteTimers[id];
+    const tasks = loadTasks().filter(t => t.id !== id);
+    saveTasks(tasks);
+    renderTasks();
+    showToast('日程已删除', 'success');
+  } else {
+    // 第一次点击 → 进入确认状态
+    btn.classList.add('confirming');
+    btn.textContent = '❓';
+    btn.title = '再次点击确认删除';
+    deleteTimers[id] = setTimeout(() => {
+      btn.classList.remove('confirming');
+      btn.textContent = '🗑️';
+      btn.title = '删除';
+    }, 2500);
+  }
+}
+
+// ============================================================
+// 初始化
+// ============================================================
+function init() {
+  // 设置日期时间输入默认值
+  const today = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const nowStr = `${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}T${pad(today.getHours())}:${pad(today.getMinutes())}`;
+  document.getElementById('taskDate').value = nowStr;
+
+  // 显示头部今日信息
+  const todayDateStr = `${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
+  document.getElementById('todaySolar').textContent = formatSolar(todayDateStr);
+  document.getElementById('todayLunar').textContent = formatLunar(todayDateStr);
+
+  renderTasks();
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
