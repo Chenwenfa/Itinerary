@@ -1023,6 +1023,24 @@ function triggerImport() {
   document.getElementById('importFile').click();
 }
 
+// 将导出格式的数据规范化为内部格式
+function normalizeImportItem(t) {
+  // 补充 id（若无则生成）
+  const id = t.id || (Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
+  // 转换日期格式：导出为 "yyyy-MM-dd HH:mm"，内部为 "yyyy-MM-ddTHH:mm"
+  let date = t.date || '';
+  if (date && !date.includes('T')) {
+    date = date.replace(' ', 'T');
+  }
+  // 转换完成状态：导出为 "完成"/"待办"，内部为 boolean
+  let completed = t.completed;
+  if (typeof completed === 'string') {
+    completed = completed === '完成';
+  }
+  completed = !!completed;
+  return { id, date, content: t.content ?? '', completed, createdAt: t.createdAt || Date.now() };
+}
+
 // 导入 JSON 文件
 function importJSON(event) {
   const file = event.target.files[0];
@@ -1036,17 +1054,19 @@ function importJSON(event) {
         showToast('文件格式不正确', 'error');
         return;
       }
-      // 验证每条数据的基本结构
-      const valid = imported.every(t => t.id && t.date && t.content !== undefined);
+      // 验证每条数据的基本结构（只需 date 和 content）
+      const valid = imported.every(t => t.date && t.content !== undefined);
       if (!valid) {
         showToast('文件数据格式不正确', 'error');
         return;
       }
+      // 规范化导入数据
+      const normalized = imported.map(normalizeImportItem);
       const existing = loadTasks();
       const existingIds = new Set(existing.map(t => t.id));
       // 合并：跳过已有 id 的任务
       let addedCount = 0;
-      imported.forEach(t => {
+      normalized.forEach(t => {
         if (!existingIds.has(t.id)) {
           existing.push(t);
           addedCount++;
