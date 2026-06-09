@@ -307,6 +307,19 @@
     background: rgba(0,184,148,0.04);
   }
 
+  .btn-toolbar.btn-clear:hover {
+    border-color: var(--danger);
+    color: var(--danger);
+    background: rgba(255,107,107,0.04);
+  }
+
+  .btn-toolbar.btn-clear.confirming {
+    border-color: var(--danger);
+    color: #fff;
+    background: var(--danger);
+    animation: pulse 0.8s ease-in-out infinite;
+  }
+
   .task-list {
     display: flex;
     flex-direction: column;
@@ -676,6 +689,7 @@
         <button class="btn-toolbar" onclick="exportJSON()" title="导出为JSON文件">💾 导出</button>
         <button class="btn-toolbar btn-import" onclick="triggerImport()" title="导入JSON文件">📂 导入</button>
         <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)">
+        <button class="btn-toolbar btn-clear" id="btnClear" onclick="confirmClearAll()" title="清除所有日程">🗑️ 清除全部</button>
         <span class="task-count" id="taskCount">0</span>
       </div>
     </div>
@@ -1001,9 +1015,11 @@ function exportJSON() {
     return;
   }
   const exportData = tasks.map(t => ({
+    id: t.id,
     date: formatExportDate(t.date),
     content: t.content,
     completed: t.completed ? '完成' : '待办',
+    createdAt: t.createdAt,
   }));
   const data = JSON.stringify(exportData, null, 2);
   const blob = new Blob([data], { type: 'application/json' });
@@ -1119,6 +1135,44 @@ function saveEdit(id) {
     _editingId = null;
     renderTasks();
     showToast('日程已更新', 'success');
+  }
+}
+
+// ============================================================
+// 一键清除
+// ============================================================
+let _clearTimer = null;
+
+function confirmClearAll() {
+  const btn = document.getElementById('btnClear');
+  const tasks = loadTasks();
+  if (tasks.length === 0) {
+    showToast('暂无日程可清除', 'error');
+    return;
+  }
+  if (btn.classList.contains('confirming')) {
+    // 二次点击 → 真正清除
+    clearTimeout(_clearTimer);
+    _clearTimer = null;
+    saveTasks([]);
+    renderTasks();
+    showToast('所有日程已清除', 'success');
+    resetClearBtn();
+  } else {
+    // 第一次点击 → 进入确认状态
+    btn.classList.add('confirming');
+    btn.textContent = '⚠️ 确认？';
+    btn.title = '再次点击确认清除所有日程';
+    _clearTimer = setTimeout(() => resetClearBtn(), 3000);
+  }
+}
+
+function resetClearBtn() {
+  const btn = document.getElementById('btnClear');
+  if (btn) {
+    btn.classList.remove('confirming');
+    btn.textContent = '🗑️ 清除';
+    btn.title = '清除所有日程';
   }
 }
 
